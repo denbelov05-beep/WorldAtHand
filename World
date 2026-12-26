@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <title>Интерактивная карта мира</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Подключаем стили библиотеки Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        /* Убираем стандартные отступы браузера, чтобы карта была на весь экран */
+        body { margin: 0; padding: 0; }
+        #map { height: 100vh; width: 100%; }
+    </style>
+</head>
+<body>
+    <!-- Контейнер, в котором будет отрисована карта -->
+    <div id="map"></div>
+
+    <!-- Подключаем саму библиотеку Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // 1. Создаем объект карты и центрируем его
+        var map = L.map('map').setView([20, 10], 2);
+
+        // 2. Добавляем эстетичную минималистичную подложку (CartoDB Positron)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+
+        // 3. Загружаем данные о границах всех стран мира (формат GeoJSON)
+        fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+            .then(response => response.json())
+            .then(data => {
+                // Добавляем страны на карту
+                L.geoJSON(data, {
+                    style: function (feature) {
+                        return {
+                            fillColor: '#e0e0e0', // Светло-серый цвет стран
+                            weight: 1,            // Толщина границ
+                            color: '#ffffff',     // Цвет границ (белый)
+                            fillOpacity: 0.7
+                        };
+                    },
+                    onEachFeature: function (feature, layer) {
+                        // Всплывающее окно с названием страны при клике
+                        if (feature.properties && feature.properties.name) {
+                            layer.bindPopup('<b>' + feature.properties.name + '</b>');
+                        }
+                        
+                        // Интерактивность: меняем цвет при наведении мыши
+                        layer.on({
+                            mouseover: function (e) {
+                                e.target.setStyle({ fillColor: '#3b82f6', weight: 2, color: '#ffffff' }); // Красивый синий
+                            },
+                            mouseout: function (e) {
+                                // Возвращаем стандартный цвет
+                                e.target.setStyle({ fillColor: '#e0e0e0', weight: 1, color: '#ffffff' });
+                            }
+                        });
+                    }
+                }).addTo(map);
+            })
+            .catch(error => console.error('Ошибка загрузки данных карты:', error));
+    </script>
+</body>
+</html>
